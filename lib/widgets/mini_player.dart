@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/screens/full_player_screen.dart';
+import 'package:j_station/widgets/neu_box.dart';
 
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
@@ -33,10 +34,10 @@ class MiniPlayer extends ConsumerWidget {
       child: Container(
         height: 70,
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+          color: Colors.grey.shade300,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Colors.grey.shade600,
               blurRadius: 8,
               offset: const Offset(0, -2),
             ),
@@ -95,11 +96,12 @@ class MiniPlayer extends ConsumerWidget {
 
             // Play/Pause button
             IconButton(
-              icon: Icon(
-                isPlaying
-                    ? Icons.pause_circle_filled
-                    : Icons.play_circle_filled,
-                size: 40,
+              icon: NeuBox(
+                isPressed: isPlaying,
+                child: Icon(
+                  isPlaying ? Icons.pause : Icons.play_arrow,
+                  size: 48,
+                ),
               ),
               onPressed: () async {
                 final handler = ref.read(audioHandlerProvider);
@@ -110,7 +112,7 @@ class MiniPlayer extends ConsumerWidget {
                 }
               },
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 15),
           ],
         ),
       ),

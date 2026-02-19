@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:lottie/lottie.dart';
 
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/widgets/banner_ad_widget.dart';
+import 'package:j_station/widgets/neu_box.dart';
 
 class RadioTab extends ConsumerWidget {
   const RadioTab({super.key});
@@ -43,6 +43,7 @@ class RadioTab extends ConsumerWidget {
                 ref.watch(currentPlayingProvider).url == station.urlResolved;
 
             return ListTile(
+              tileColor: Colors.grey.shade300,
               leading: station.favicon != null && station.favicon!.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: station.favicon!,
@@ -63,10 +64,14 @@ class RadioTab extends ConsumerWidget {
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
               trailing: isPlaying
-                  ? LottieBuilder.network(
-                      'https://lottie.host/ebdc7d77-e5c4-4020-8a53-11823bec3aa8/6UZS5XtXoO.json',
+                  ? NeuBox(
+                      isPressed: isPlaying,
+                      child: Icon(Icons.pause, size: 48),
                     )
-                  : const Icon(Icons.play_circle_outline, size: 50),
+                  : NeuBox(
+                      isPressed: isPlaying,
+                      child: Icon(Icons.play_arrow, size: 48),
+                    ),
               onTap: () async {
                 final handler =
                     ref.read(audioHandlerProvider) as MyAudioHandler;

@@ -14,7 +14,10 @@ class ApiService {
 
   Future<List<RadioStation>> fetchStations() async {
     try {
-      final response = await http.get(Uri.parse(radioApiUrl));
+      final response = await http.get(
+        Uri.parse(radioApiUrl),
+        headers: {'User-Agent': 'J-Station/0.3.1'},
+      );
 
       if (response.statusCode == 200) {
         final List jsonData = json.decode(response.body);

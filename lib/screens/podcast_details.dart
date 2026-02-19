@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:lottie/lottie.dart';
 
 import 'package:j_station/models/podcast.dart';
 import 'package:j_station/providers/audio_provider.dart';
@@ -77,9 +76,7 @@ class PodcastDetails extends ConsumerWidget {
 
                     return ListTile(
                       leading: isPlaying
-                          ? LottieBuilder.network(
-                              'https://lottie.host/ebdc7d77-e5c4-4020-8a53-11823bec3aa8/6UZS5XtXoO.json',
-                            )
+                          ? const Icon(Icons.pause_circle_outline)
                           : const Icon(Icons.play_circle_outline),
                       title: Text(
                         episode.title,

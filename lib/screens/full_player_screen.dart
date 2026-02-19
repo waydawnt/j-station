@@ -2,11 +2,11 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:animate_gradient/animate_gradient.dart';
 
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
-import 'package:j_station/widgets/banner_ad_widget.dart';
+import 'package:j_station/widgets/neu_box.dart';
+import 'package:j_station/widgets/neu_text.dart';
 
 class FullPlayerScreen extends ConsumerStatefulWidget {
   const FullPlayerScreen({super.key});
@@ -16,17 +16,6 @@ class FullPlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _FullScreenState extends ConsumerState<FullPlayerScreen> {
-  final List<Color> vibrantPrimaryColors = [
-    const Color(0xFFC4302B), // Deep Crimson Red
-    const Color(0xFF5E35B1), // Deep Purple (vibrant)
-    const Color(0xFF00B0FF), // Bright Blue/Sky Blue
-  ];
-  final List<Color> vibrantSecondaryColors = [
-    const Color(0xFFFFB300), // Bright Gold/Amber
-    const Color(0xFFF44336), // Tomato Red/Coral
-    const Color(0xFF00E676), // Bright Green/Emerald
-  ];
-
   @override
   Widget build(BuildContext context) {
     final currentPlaying = ref.watch(currentPlayingProvider);
@@ -39,16 +28,6 @@ class _FullScreenState extends ConsumerState<FullPlayerScreen> {
 
     Widget screenContent = Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.only(
-            top: kToolbarHeight + 25,
-            left: 8,
-            right: 8,
-            bottom: 8,
-          ),
-          child: Center(child: BannerAdWidget()),
-        ),
-
         Expanded(
           child: Center(
             child: Column(
@@ -57,42 +36,40 @@ class _FullScreenState extends ConsumerState<FullPlayerScreen> {
                 SizedBox(
                   width: 280,
                   height: 280,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: currentPlaying.artworkUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: currentPlaying.artworkUrl!,
-                            fit: BoxFit.cover,
-                            errorWidget: (context, url, error) => const Icon(
-                              Icons.music_note,
-                              size: 120,
-                              color: Colors.white70,
+                  child: NeuBox(
+                    isPressed: false,
+                    radius: 12,
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(12),
+                      child: currentPlaying.artworkUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: currentPlaying.artworkUrl!,
+                              fit: BoxFit.cover,
+                              errorWidget: (context, url, error) => Icon(
+                                Icons.music_note,
+                                size: 120,
+                                color: Colors.grey.shade600,
+                              ),
+                            )
+                          : Container(
+                              color: Colors.black38,
+                              child: Icon(
+                                Icons.music_note,
+                                size: 120,
+                                color: Colors.grey.shade600,
+                              ),
                             ),
-                          )
-                        : Container(
-                            color: Colors.black38,
-                            child: const Icon(
-                              Icons.music_note,
-                              size: 120,
-                              color: Colors.white70,
-                            ),
-                          ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 40),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Text(
-                    currentPlaying.title,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color:
-                          Colors.white, // High contrast text on dark gradient
-                    ),
+                  child: NeuText(
+                    text: currentPlaying.title,
+                    textSize: 24,
+                    baseColor: Colors.black38,
+                    isBold: true,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -100,31 +77,32 @@ class _FullScreenState extends ConsumerState<FullPlayerScreen> {
                   Text(
                     currentPlaying.subtitle!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.white70, // Slightly lighter contrast
-                    ),
+                    style: TextStyle(fontSize: 16, color: Colors.black54),
                   ),
                 const SizedBox(height: 8),
-                IconButton(
-                  icon: Icon(
-                    isPlaying
-                        ? Icons.pause_circle_filled
-                        : Icons.play_circle_filled,
-                    size: 80,
-                    color: Colors.white, // White icon for maximum contrast
+                NeuBox(
+                  isPressed: isPlaying,
+                  radius: 12,
+                  child: IconButton(
+                    highlightColor: Colors.transparent,
+                    splashColor: Colors.transparent,
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      isPlaying ? Icons.pause : Icons.play_arrow,
+                      size: 80,
+                      color: Colors.grey.shade600,
+                    ),
+                    onPressed: () async {
+                      final handler = ref.read(audioHandlerProvider);
+                      if (isPlaying) {
+                        await handler.pause();
+                      } else {
+                        await handler.play();
+                      }
+                    },
                   ),
-                  onPressed: () async {
-                    final handler = ref.read(audioHandlerProvider);
-                    if (isPlaying) {
-                      await handler.pause();
-                    } else {
-                      await handler.play();
-                    }
-                  },
                 ),
                 const SizedBox(height: 20),
-                // ... (Playback State text remains the same, update its color for contrast)
                 playbackState.when(
                   data: (state) {
                     String statusText = '';
@@ -144,10 +122,10 @@ class _FullScreenState extends ConsumerState<FullPlayerScreen> {
 
                     return Text(
                       statusText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
-                        color: Colors.white,
+                        color: Colors.grey.shade600,
                       ),
                     );
                   },
@@ -163,26 +141,24 @@ class _FullScreenState extends ConsumerState<FullPlayerScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
+      backgroundColor: Colors.grey.shade300,
       appBar: AppBar(
-        title: Text('Now Playing', style: const TextStyle(color: Colors.white)),
+        title: NeuText(
+          text: 'Now Playing',
+          textSize: 24,
+          baseColor: Colors.black38,
+          isBold: true,
+        ),
+        // title: Text(
+        //   'Now Playing',
+        //   style: TextStyle(color: Colors.grey.shade600),
+        // ),
         centerTitle: true,
         backgroundColor: Colors.transparent,
+        foregroundColor: Colors.grey.shade600,
         elevation: 0,
       ),
-      body: Stack(
-        children: [
-          AnimateGradient(
-            primaryBegin: Alignment.topLeft,
-            primaryEnd: Alignment.center,
-            secondaryBegin: Alignment.bottomRight,
-            secondaryEnd: Alignment.topCenter,
-            primaryColors: vibrantPrimaryColors,
-            secondaryColors: vibrantSecondaryColors,
-            duration: const Duration(seconds: 18),
-          ),
-          screenContent,
-        ],
-      ),
+      body: screenContent,
     );
   }
 }

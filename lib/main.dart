@@ -11,6 +11,7 @@ final Color japaneseSeedColor = const Color(0xFFC4302B);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialize Google Mobile Ads
   await MobileAds.instance.initialize();
 
   final audioHandler = await AudioService.init(
@@ -41,34 +42,15 @@ class MyApp extends StatelessWidget {
       brightness: Brightness.light,
     );
 
-    final darkColorScheme = ColorScheme.fromSeed(
-      seedColor: japaneseSeedColor,
-      brightness: Brightness.dark,
-    );
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.from(colorScheme: lightColorScheme, useMaterial3: true)
-          .copyWith(
-            // Use copyWith to customize properties beyond the ColorScheme
-            appBarTheme: AppBarTheme(
-              backgroundColor: lightColorScheme.primary,
-              foregroundColor: lightColorScheme.onPrimary,
-              elevation: 0,
-            ),
-          ),
-      darkTheme:
-          ThemeData.from(
-            colorScheme: darkColorScheme,
-            useMaterial3: true,
-          ).copyWith(
-            appBarTheme: AppBarTheme(
-              backgroundColor: darkColorScheme.primary,
-              foregroundColor: darkColorScheme.onPrimary,
-              elevation: 0,
-            ),
-          ),
-      themeMode: ThemeMode.light,
+      theme: ThemeData.from(colorScheme: lightColorScheme).copyWith(
+        appBarTheme: AppBarTheme(
+          backgroundColor: lightColorScheme.primary,
+          foregroundColor: lightColorScheme.onPrimary,
+          elevation: 0,
+        ),
+      ),
       home: const HomePage(),
     );
   }

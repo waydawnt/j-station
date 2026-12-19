@@ -9,7 +9,8 @@ import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/services/storage_service.dart';
 import 'package:j_station/widgets/glass.dart';
 
-const Color japaneseSeedColor = Color(0xFFC4302B);
+// Sakura-neon pink: the anime / Tokyo-at-night accent.
+const Color japaneseSeedColor = Color(0xFFFF5C93);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,13 @@ ThemeData _buildTheme(Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    // Rounded, friendly Latin type; Japanese falls back to the system CJK font.
+    fontFamily: 'Nunito',
+    fontFamilyFallback: const [
+      'Noto Sans JP',
+      'Noto Sans CJK JP',
+      'sans-serif',
+    ],
     // Transparent so the glass gradient behind every screen shows through.
     scaffoldBackgroundColor: Colors.transparent,
     appBarTheme: const AppBarTheme(

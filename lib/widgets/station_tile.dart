@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/playback_actions.dart';
-import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/station_art.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/motion.dart';
 
@@ -49,7 +49,7 @@ class StationTile extends ConsumerWidget {
               color: Colors.transparent,
               child: ListTile(
                 contentPadding: const EdgeInsets.only(left: 12, right: 4),
-                leading: Artwork(url: station.favicon, size: 48, radius: 16),
+                leading: StationArt(station: station, size: 52, radius: 16),
                 title: Text(
                   station.name,
                   maxLines: 1,

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/playback_actions.dart';
-import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/station_art.dart';
 import 'package:j_station/widgets/error_retry.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/motion.dart';
@@ -200,7 +200,7 @@ class _RecentItem extends ConsumerWidget {
         width: 76,
         child: Column(
           children: [
-            Artwork(url: station.favicon, size: 60, radius: 30),
+            StationArt(station: station, size: 60, radius: 30),
             const SizedBox(height: 6),
             Text(
               station.name,

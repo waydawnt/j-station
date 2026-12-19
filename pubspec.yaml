@@ -27,6 +27,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+
 flutter_launcher_icons:
   image_path: "assets/icon/j_station_icon.png"
   android: true

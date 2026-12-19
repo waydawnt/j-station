@@ -59,9 +59,9 @@ class _GlassBackgroundState extends ConsumerState<GlassBackground>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = _isDark(context);
-    final tint = ref.watch(nowPlayingColorProvider).value;
+    final tint = ref.watch(nowPlayingColorProvider);
     final accent = tint ?? scheme.primary;
-    final second = dark ? const Color(0xFF6B3FA0) : const Color(0xFFB98BE8);
+    final second = dark ? const Color(0xFF4F5BFF) : const Color(0xFFA9B4FF);
 
     return Stack(
       fit: StackFit.expand,
@@ -119,10 +119,63 @@ class _GlassBackgroundState extends ConsumerState<GlassBackground>
             ),
           ),
         ),
+        // Sakura petals drifting down, behind everything.
+        IgnorePointer(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _drift,
+              builder: (context, _) => CustomPaint(
+                size: Size.infinite,
+                painter: _PetalPainter(_drift.value, dark),
+              ),
+            ),
+          ),
+        ),
         widget.child,
       ],
     );
   }
+}
+
+class _PetalPainter extends CustomPainter {
+  _PetalPainter(this.t, this.dark);
+
+  final double t;
+  final bool dark;
+
+  static const _count = 9;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (var i = 0; i < _count; i++) {
+      final r = math.Random(i * 7919 + 13);
+      final speed = 1 + (i % 3); // integer, so the loop is seamless
+      final y = ((t * speed + r.nextDouble()) % 1) * (size.height + 60) - 30;
+      final sway = math.sin((t * speed + r.nextDouble()) * 2 * math.pi) * 28;
+      final x = r.nextDouble() * size.width + sway;
+      final scale = 0.7 + r.nextDouble() * 0.9;
+      paint.color = (dark ? const Color(0xFFFFB7D5) : const Color(0xFFFF8FB8))
+          .withValues(alpha: dark ? 0.34 : 0.45);
+      canvas
+        ..save()
+        ..translate(x, y)
+        ..rotate(t * 2 * math.pi * speed + i)
+        ..drawOval(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: 13 * scale,
+            height: 8 * scale,
+          ),
+          paint,
+        )
+        ..restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PetalPainter old) =>
+      old.t != t || old.dark != dark;
 }
 
 class _Glow extends StatelessWidget {

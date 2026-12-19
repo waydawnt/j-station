@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart' show Brightness, Color, ColorScheme;
+import 'package:flutter/material.dart' show Color;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +8,7 @@ import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/services/api_service.dart';
 import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/services/storage_service.dart';
+import 'package:j_station/theme/station_palette.dart';
 
 // ---- Services ---------------------------------------------------------------
 
@@ -242,18 +242,9 @@ final recentStationsProvider =
 
 // ---- Adaptive colour ---------------------------------------------------------
 
-/// Dominant colour of the current station's artwork, used to tint the glass
-/// background. Null when there is no artwork (or it cannot be decoded).
-final nowPlayingColorProvider = FutureProvider<Color?>((ref) async {
-  final url = ref.watch(currentPlayingProvider.select((s) => s.artworkUrl));
-  if (url == null || url.isEmpty) return null;
-  try {
-    final scheme = await ColorScheme.fromImageProvider(
-      provider: CachedNetworkImageProvider(url),
-      brightness: Brightness.dark,
-    );
-    return scheme.primary;
-  } catch (_) {
-    return null;
-  }
+/// Accent colour of the playing station's generated cover, used to tint the
+/// glass background. Null when nothing is playing.
+final nowPlayingColorProvider = Provider<Color?>((ref) {
+  final station = ref.watch(currentPlayingProvider.select((s) => s.station));
+  return station == null ? null : paletteFor(station).accent;
 });

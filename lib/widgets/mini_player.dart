@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/screens/full_player_screen.dart';
 import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/station_art.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/motion.dart';
 
@@ -29,12 +30,19 @@ class MiniPlayer extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
           child: Row(
             children: [
-              Artwork(
-                url: current.artworkUrl,
-                size: 48,
-                radius: 16,
-                heroTag: nowPlayingHeroTag,
-              ),
+              current.station != null
+                  ? StationArt(
+                      station: current.station!,
+                      size: 48,
+                      radius: 16,
+                      heroTag: nowPlayingHeroTag,
+                    )
+                  : Artwork(
+                      url: current.artworkUrl,
+                      size: 48,
+                      radius: 16,
+                      heroTag: nowPlayingHeroTag,
+                    ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

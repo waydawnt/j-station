@@ -1,7 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
+import 'package:j_station/theme/station_palette.dart';
 import 'package:j_station/utils/text_utils.dart';
 import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/station_art.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/motion.dart';
 
@@ -152,17 +151,21 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Blurred artwork as the backdrop, tinted so text stays readable.
-          if (current.artworkUrl != null && current.artworkUrl!.isNotEmpty)
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
-              child: CachedNetworkImage(
-                imageUrl: current.artworkUrl!,
-                fit: BoxFit.cover,
-                errorWidget: (_, _, _) => const SizedBox.shrink(),
+          // Backdrop tinted with the station's cover colours.
+          if (current.station != null)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    paletteFor(current.station!).top,
+                    paletteFor(current.station!).bottom,
+                  ],
+                ),
               ),
             ),
-          ColoredBox(color: scheme.surface.withValues(alpha: 0.72)),
+          ColoredBox(color: scheme.surface.withValues(alpha: 0.80)),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -180,12 +183,19 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                         ),
                       ],
                     ),
-                    child: Artwork(
-                      url: current.artworkUrl,
-                      size: artSize,
-                      radius: 36,
-                      heroTag: nowPlayingHeroTag,
-                    ),
+                    child: current.station != null
+                        ? StationArt(
+                            station: current.station!,
+                            size: artSize,
+                            radius: 36,
+                            heroTag: nowPlayingHeroTag,
+                          )
+                        : Artwork(
+                            url: current.artworkUrl,
+                            size: artSize,
+                            radius: 36,
+                            heroTag: nowPlayingHeroTag,
+                          ),
                   ),
                   const Spacer(),
                   GlassBox(

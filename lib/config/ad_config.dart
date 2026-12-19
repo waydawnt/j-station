@@ -16,9 +16,9 @@ class AdConfig {
 
   // Production units. Fill the empty ones after creating them in AdMob.
   static const _prodBanner = 'ca-app-pub-1555724127149344/9744534204';
-  static const _prodInterstitial = '';
-  static const _prodRewarded = '';
-  static const _prodNative = '';
+  static const _prodInterstitial = 'ca-app-pub-1555724127149344/5727183282';
+  static const _prodRewarded = 'ca-app-pub-1555724127149344/6943383417';
+  static const _prodNative = 'ca-app-pub-1555724127149344/1691056736';
 
   static String get banner => kDebugMode ? _testBanner : _prodBanner;
   static String get interstitial =>

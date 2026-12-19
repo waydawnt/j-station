@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/ad_service.dart';
+import 'package:j_station/services/power_service.dart';
+import 'package:j_station/services/storage_service.dart';
 
 /// Starts a radio station, or toggles pause/play if it is already current.
 Future<void> playStation(
@@ -18,6 +20,14 @@ Future<void> playStation(
   if (ref.read(currentPlayingProvider).url == station.urlResolved) {
     ref.read(isPlayingProvider) ? await handler.pause() : await handler.play();
     return;
+  }
+
+  // Android 13+ hides the player notification (and lock-screen controls)
+  // until the user allows notifications: ask once, when they first play.
+  final prefs = ref.read(sharedPrefsProvider);
+  if (!(prefs.getBool('asked_notifications') ?? false)) {
+    await prefs.setBool('asked_notifications', true);
+    await PowerService.requestNotifications();
   }
 
   final recents = ref.read(recentStationsProvider.notifier);

@@ -1,7 +1,7 @@
 name: j_station
 description: "MVP for Japanese radio and podcast streaming"
 publish_to: 'none'
-version: 0.5.0+11
+version: 0.5.1+12
 
 environment:
   sdk: ^3.10.0

@@ -1,4 +1,4 @@
-# Play Console checklist for J-Station 0.5.0 (build 11)
+# Play Console checklist for J-Station 0.5.1 (build 12)
 
 ## 1. Before you upload
 - [ ] Host the privacy policy on your Google Site. Open `privacy-policy.md`, fill in `[YOUR NAME OR STUDIO NAME]` and `[YOUR CONTACT EMAIL]`, paste it into a new page, and publish the site. Check that the URL opens without signing in.
@@ -6,7 +6,7 @@
 - [ ] Upload file: `build\app\outputs\bundle\release\app-release.aab` (signed with your upload key in `C:\Users\yugve\KeyStore`). Keep that keystore and its passwords backed up; if you lose them you cannot update the app without Play's key reset process.
 
 ## 2. Release
-Production → Create new release → upload the .aab. The version code (11) must be higher than your last release (10). Paste "What's new" from `store-listing.md`.
+Production → Create new release → upload the .aab. The version code (12) must be higher than your last release (10). Paste "What's new" from `store-listing.md`.
 
 ## 3. Store listing
 Main store listing → paste the name, short and full description. Upload `icon-512.png`, `feature-graphic-1024x500.png` and the five screenshots in order. Set category to Music & Audio and add your contact email, website and privacy policy URL.

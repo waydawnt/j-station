@@ -21,6 +21,7 @@ Future<void> main() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.spawner.audio',
       androidNotificationChannelName: 'J-Station',
+      androidNotificationIcon: 'drawable/ic_stat_radio',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
       fastForwardInterval: Duration(seconds: 10),
@@ -105,7 +106,8 @@ class MyApp extends StatelessWidget {
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       builder: (context, child) {
-        final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+        final dark =
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,

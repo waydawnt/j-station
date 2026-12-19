@@ -4,6 +4,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'package:j_station/services/power_service.dart';
+
 class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   MyAudioHandler() {
     _player.playbackEventStream
@@ -13,6 +15,15 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     _player.processingStateStream.listen((state) {
       if (state == ProcessingState.completed) _onCompleted();
     });
+
+    // Hold CPU + Wi-Fi awake only while audio is meant to be playing.
+    _player.playingStream.listen((playing) {
+      playing ? PowerService.acquire() : PowerService.release();
+    });
+
+    // Watchdog: a live stream can stall without raising an error (Wi-Fi
+    // dozing, server hiccup). Restart it if it sits idle or buffering.
+    Timer.periodic(const Duration(seconds: 15), (_) => _watchdog());
 
     // Most radio streams announce the current song through ICY metadata.
     _player.icyMetadataStream.listen((info) {
@@ -36,7 +47,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   final _player = AudioPlayer();
 
-  static const _maxRetries = 3;
+  static const _maxRetries = 40;
+  bool _userWantsPlay = false;
+  int _stalledTicks = 0;
   int _retries = 0;
   bool _reconnecting = false;
 
@@ -99,19 +112,46 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> _reconnect() async {
     final item = mediaItem.value;
-    if (item == null || _reconnecting || _retries >= _maxRetries) return;
+    if (item == null || _reconnecting || !_userWantsPlay) return;
     _reconnecting = true;
-    _retries++;
     try {
-      await Future.delayed(Duration(seconds: 2 * _retries));
-      final position = _isLive ? null : _player.position;
-      await _player.setUrl(item.id, initialPosition: position);
-      unawaited(_player.play());
-      _retries = 0;
-    } catch (e) {
-      debugPrint('Reconnect attempt $_retries failed: $e');
+      while (_userWantsPlay &&
+          mediaItem.value?.id == item.id &&
+          _retries < _maxRetries) {
+        _retries++;
+        await Future.delayed(
+          Duration(seconds: _retries < 5 ? 2 * _retries : 10),
+        );
+        if (!_userWantsPlay || mediaItem.value?.id != item.id) break;
+        try {
+          final position = _isLive ? null : _player.position;
+          await _player.setUrl(item.id, initialPosition: position);
+          unawaited(_player.play());
+          _retries = 0;
+          break;
+        } catch (e) {
+          debugPrint('Reconnect attempt $_retries failed: $e');
+        }
+      }
     } finally {
       _reconnecting = false;
+    }
+  }
+
+  void _watchdog() {
+    if (!_userWantsPlay || !_isLive || _reconnecting) {
+      _stalledTicks = 0;
+      return;
+    }
+    final state = _player.processingState;
+    final stalled =
+        state == ProcessingState.idle || state == ProcessingState.buffering;
+    _stalledTicks = stalled ? _stalledTicks + 1 : 0;
+    // Idle is dead already; buffering must persist ~45 s before we step in.
+    if (state == ProcessingState.idle || _stalledTicks >= 3) {
+      _stalledTicks = 0;
+      _retries = 0;
+      _reconnect();
     }
   }
 
@@ -127,13 +167,20 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> skipToPrevious() async => stationSkipper?.call(-1);
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() {
+    _userWantsPlay = true;
+    return _player.play();
+  }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() {
+    _userWantsPlay = false;
+    return _player.pause();
+  }
 
   @override
   Future<void> stop() async {
+    _userWantsPlay = false;
     setSleepTimer(null);
     await _player.stop();
     await super.stop();
@@ -181,6 +228,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       extras: {'live': isLive},
     );
     songTitle.value = null;
+    _userWantsPlay = true;
+    _retries = 0;
     mediaItem.add(item);
 
     try {

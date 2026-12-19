@@ -7,6 +7,7 @@ import 'package:j_station/services/playback_actions.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/error_retry.dart';
 import 'package:j_station/widgets/glass.dart';
+import 'package:j_station/widgets/motion.dart';
 import 'package:j_station/widgets/native_ad_card.dart';
 import 'package:j_station/widgets/station_tile.dart';
 
@@ -155,9 +156,10 @@ class _RadioTabState extends ConsumerState<RadioTab> {
                   itemBuilder: (context, i) {
                     final item = items[i];
                     if (item is _AdSlot) return const NativeAdCard();
-                    return StationTile(
+                    return EntranceAnimation(
                       key: ValueKey((item as RadioStation).urlResolved),
-                      station: item,
+                      index: i,
+                      child: StationTile(station: item),
                     );
                   },
                 ),
@@ -192,8 +194,7 @@ class _RecentItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return Pressable(
       onTap: () => playStation(context, ref, station),
       child: SizedBox(
         width: 76,

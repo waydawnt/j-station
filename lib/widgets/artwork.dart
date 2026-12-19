@@ -9,12 +9,16 @@ class Artwork extends StatelessWidget {
     required this.size,
     this.radius = 12,
     this.fallbackIcon = Icons.radio,
+    this.heroTag,
   });
 
   final String? url;
   final double size;
   final double radius;
   final IconData fallbackIcon;
+
+  /// When set, the artwork flies between screens as a shared element.
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +34,7 @@ class Artwork extends StatelessWidget {
       ),
     );
 
-    return ClipRRect(
+    final image = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: (url == null || url!.isEmpty)
           ? fallback
@@ -44,5 +48,7 @@ class Artwork extends StatelessWidget {
               errorWidget: (_, _, _) => fallback,
             ),
     );
+
+    return heroTag == null ? image : Hero(tag: heroTag!, child: image);
   }
 }

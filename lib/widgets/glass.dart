@@ -1,10 +1,18 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Shared "liquid glass" styling: soft gradient backdrop, frosted blur on the
-/// few floating surfaces (nav bar, mini player, player panel) and cheap
-/// translucent fills for list items so scrolling stays smooth.
+import 'package:j_station/providers/audio_provider.dart';
+import 'package:j_station/services/tilt_service.dart';
+
+/// Shared "liquid glass" styling: a living gradient backdrop, frosted blur on
+/// the few floating surfaces (nav bar, mini player, player panel), a specular
+/// highlight that follows the phone's tilt, and cheap translucent fills for
+/// list items so scrolling stays smooth.
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -23,16 +31,38 @@ Color glassBorder(BuildContext context) => _isDark(context)
 double glassBottomInset(BuildContext context) =>
     160 + MediaQuery.paddingOf(context).bottom;
 
-/// Full-screen gradient with soft colour glows that the glass blurs against.
-class GlassBackground extends StatelessWidget {
+/// Full-screen gradient with slowly drifting colour glows. The main glow takes
+/// its colour from the artwork of whatever is playing.
+class GlassBackground extends ConsumerStatefulWidget {
   const GlassBackground({super.key, required this.child});
 
   final Widget child;
 
   @override
+  ConsumerState<GlassBackground> createState() => _GlassBackgroundState();
+}
+
+class _GlassBackgroundState extends ConsumerState<GlassBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 26),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = _isDark(context);
+    final tint = ref.watch(nowPlayingColorProvider).value;
+    final accent = tint ?? scheme.primary;
+    final second = dark ? const Color(0xFF6B3FA0) : const Color(0xFFB98BE8);
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -55,25 +85,41 @@ class GlassBackground extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          top: -120,
-          left: -100,
-          child: _Glow(
-            color: scheme.primary,
-            size: 380,
-            alpha: dark ? 0.35 : 0.22,
+        RepaintBoundary(
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: accent),
+            duration: const Duration(milliseconds: 1200),
+            builder: (context, color, _) => AnimatedBuilder(
+              animation: _drift,
+              builder: (context, _) {
+                final t = _drift.value * 2 * math.pi;
+                return Stack(
+                  children: [
+                    Positioned(
+                      top: -120 + 60 * math.sin(t),
+                      left: -100 + 70 * math.cos(t),
+                      child: _Glow(
+                        color: color ?? accent,
+                        size: 400,
+                        alpha: dark ? 0.38 : 0.24,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 20 + 60 * math.cos(t * 0.8 + 1),
+                      right: -140 + 60 * math.sin(t * 0.8 + 1),
+                      child: _Glow(
+                        color: second,
+                        size: 440,
+                        alpha: dark ? 0.30 : 0.25,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
-        Positioned(
-          bottom: 40,
-          right: -140,
-          child: _Glow(
-            color: dark ? const Color(0xFF6B3FA0) : const Color(0xFFB98BE8),
-            size: 420,
-            alpha: dark ? 0.30 : 0.25,
-          ),
-        ),
-        child,
+        widget.child,
       ],
     );
   }
@@ -106,7 +152,8 @@ class _Glow extends StatelessWidget {
   }
 }
 
-/// A frosted-glass surface: blur + light gradient + bright rim.
+/// A frosted-glass surface: blur + light gradient + bright rim + a specular
+/// highlight that slides across it as the phone is tilted.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -141,7 +188,6 @@ class GlassBox extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: Container(
-            padding: padding,
             decoration: BoxDecoration(
               borderRadius: shape,
               gradient: LinearGradient(
@@ -162,9 +208,49 @@ class GlassBox extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: child,
+            child: Stack(
+              children: [
+                Padding(padding: padding, child: child),
+                Positioned.fill(
+                  child: IgnorePointer(child: _Specular(dark: dark)),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Soft diagonal sheen whose position follows the phone's tilt.
+class _Specular extends StatelessWidget {
+  const _Specular({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: ValueListenableBuilder<Offset>(
+        valueListenable: TiltService.tilt,
+        builder: (context, tilt, _) {
+          final peak = dark ? 0.26 : 0.55;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment(-1.6 + tilt.dx * 1.8, -1.2 + tilt.dy * 1.2),
+                end: Alignment(1.0 + tilt.dx * 1.8, 1.2 + tilt.dy * 1.2),
+                colors: [
+                  Colors.white.withValues(alpha: 0),
+                  Colors.white.withValues(alpha: peak),
+                  Colors.white.withValues(alpha: 0),
+                ],
+                stops: const [0.30, 0.46, 0.62],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -177,8 +263,9 @@ class GlassNavItem {
   final String label;
 }
 
-/// Floating glass navigation bar.
-class GlassNavBar extends StatelessWidget {
+/// Floating glass navigation bar with a spring-driven "lens" that stretches
+/// as it slides between tabs and settles with a little bounce.
+class GlassNavBar extends StatefulWidget {
   const GlassNavBar({
     super.key,
     required this.items,
@@ -191,59 +278,162 @@ class GlassNavBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
+  State<GlassNavBar> createState() => _GlassNavBarState();
+}
+
+class _GlassNavBarState extends State<GlassNavBar>
+    with SingleTickerProviderStateMixin {
+  static const _spring = SpringDescription(
+    mass: 1,
+    stiffness: 240,
+    damping: 15,
+  );
+
+  late final AnimationController _pos = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
+
+  @override
+  void didUpdateWidget(GlassNavBar old) {
+    super.didUpdateWidget(old);
+    if (old.selectedIndex != widget.selectedIndex) {
+      _pos.animateWith(
+        SpringSimulation(
+          _spring,
+          _pos.value,
+          widget.selectedIndex.toDouble(),
+          _pos.velocity,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final n = widget.items.length;
+
     return GlassBox(
       radius: 32,
       blur: 30,
       padding: const EdgeInsets.all(6),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    color: i == selectedIndex
-                        ? scheme.primary.withValues(alpha: 0.28)
-                        : Colors.transparent,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        i == selectedIndex
-                            ? items[i].selectedIcon
-                            : items[i].icon,
-                        color: i == selectedIndex
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        items[i].label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: i == selectedIndex
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: i == selectedIndex
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemW = constraints.maxWidth / n;
+          return SizedBox(
+            height: 56,
+            child: Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: _pos,
+                  builder: (context, _) {
+                    // The lens stretches along its direction of travel and
+                    // squashes slightly, like a drop of liquid in motion.
+                    final stretch = (_pos.velocity.abs() * 0.12).clamp(
+                      0.0,
+                      0.7,
+                    );
+                    final w = itemW * (1 + stretch * 0.55);
+                    final left = _pos.value * itemW - (w - itemW) / 2;
+                    return Positioned(
+                      left: left,
+                      top: 0,
+                      bottom: 0,
+                      width: w,
+                      child: Transform.scale(
+                        scaleY: 1 - stretch * 0.10,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(26),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                scheme.primary.withValues(alpha: 0.42),
+                                scheme.primary.withValues(alpha: 0.22),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: scheme.primary.withValues(alpha: 0.35),
+                                blurRadius: 14,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ),
+                Row(
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (i != widget.selectedIndex) {
+                              HapticFeedback.selectionClick();
+                            }
+                            widget.onSelected(i);
+                          },
+                          child: _NavItem(
+                            item: widget.items[i],
+                            selected: i == widget.selectedIndex,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
-        ],
+          );
+        },
       ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.item, required this.selected});
+
+  final GlassNavItem item;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        AnimatedScale(
+          scale: selected ? 1.18 : 1.0,
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.elasticOut,
+          child: Icon(selected ? item.selectedIcon : item.icon, color: color),
+        ),
+        const SizedBox(height: 2),
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 200),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: color,
+          ),
+          child: Text(item.label),
+        ),
+      ],
     );
   }
 }

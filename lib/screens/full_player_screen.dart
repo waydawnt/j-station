@@ -1,20 +1,74 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/utils/text_utils.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/glass.dart';
+import 'package:j_station/widgets/motion.dart';
 
-class FullPlayerScreen extends ConsumerWidget {
+const nowPlayingHeroTag = 'now-playing-artwork';
+
+/// Slides the player up with a soft spring-like ease while the artwork flies
+/// from the mini player into place (shared-element transition).
+Route<void> fullPlayerRoute() {
+  return PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 560),
+    reverseTransitionDuration: const Duration(milliseconds: 420),
+    pageBuilder: (context, animation, secondary) => const FullPlayerScreen(),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.12),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+class FullPlayerScreen extends ConsumerStatefulWidget {
   const FullPlayerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FullPlayerScreen> createState() => _FullPlayerScreenState();
+}
+
+class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
+  double _dragY = 0;
+  bool _dragging = false;
+
+  void _onDragEnd(DragEndDetails d) {
+    final velocity = d.primaryVelocity ?? 0;
+    if (_dragY > 140 || velocity > 900) {
+      HapticFeedback.lightImpact();
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _dragging = false;
+        _dragY = 0;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final current = ref.watch(currentPlayingProvider);
     final playing = ref.watch(isPlayingProvider);
@@ -41,6 +95,49 @@ class FullPlayerScreen extends ConsumerWidget {
 
     final artSize = MediaQuery.sizeOf(context).width * 0.62;
 
+    final dragProgress = (_dragY / 400).clamp(0.0, 1.0);
+    return GestureDetector(
+      onVerticalDragStart: (_) => setState(() => _dragging = true),
+      onVerticalDragUpdate: (d) =>
+          setState(() => _dragY = math.max(0, _dragY + d.delta.dy)),
+      onVerticalDragEnd: _onDragEnd,
+      child: AnimatedContainer(
+        duration: Duration(milliseconds: _dragging ? 0 : 320),
+        curve: Curves.easeOutBack,
+        transform: Matrix4.translationValues(0, _dragY, 0)
+          ..scaleByDouble(
+            1 - 0.06 * dragProgress,
+            1 - 0.06 * dragProgress,
+            1,
+            1,
+          ),
+        transformAlignment: Alignment.topCenter,
+        child: _buildScaffold(
+          context,
+          scheme: scheme,
+          current: current,
+          playing: playing,
+          buffering: buffering,
+          handler: handler,
+          station: station,
+          isFavorite: isFavorite,
+          artSize: artSize,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    required ColorScheme scheme,
+    required CurrentPlayingState current,
+    required bool playing,
+    required bool buffering,
+    required MyAudioHandler handler,
+    required RadioStation? station,
+    required bool isFavorite,
+    required double artSize,
+  }) {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: scheme.surface,
@@ -66,7 +163,6 @@ class FullPlayerScreen extends ConsumerWidget {
               ),
             ),
           ColoredBox(color: scheme.surface.withValues(alpha: 0.72)),
-          const GlassBackground(child: SizedBox.expand()),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -88,6 +184,7 @@ class FullPlayerScreen extends ConsumerWidget {
                       url: current.artworkUrl,
                       size: artSize,
                       radius: 36,
+                      heroTag: nowPlayingHeroTag,
                     ),
                   ),
                   const Spacer(),
@@ -128,8 +225,10 @@ class FullPlayerScreen extends ConsumerWidget {
                               : IconButton.filled(
                                   iconSize: 52,
                                   tooltip: playing ? 'Pause' : 'Play',
-                                  icon: Icon(
-                                    playing ? Icons.pause : Icons.play_arrow,
+                                  icon: PlayPauseIcon(
+                                    playing: playing,
+                                    size: 52,
+                                    color: scheme.onPrimary,
                                   ),
                                   onPressed: () => playing
                                       ? handler.pause()
@@ -238,7 +337,9 @@ class _LiveBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.circle, size: 10, color: scheme.error),
+          buffering
+              ? Icon(Icons.circle, size: 10, color: scheme.error)
+              : PulsingDot(color: scheme.error),
           const SizedBox(width: 8),
           Text(
             buffering ? 'CONNECTING' : 'LIVE',

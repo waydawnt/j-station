@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/screens/favorites_tab.dart';
 import 'package:j_station/screens/radio_tab.dart';
 import 'package:j_station/services/ad_service.dart';
+import 'package:j_station/services/tilt_service.dart';
 import 'package:j_station/widgets/banner_ad_widget.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/mini_player.dart';
@@ -15,7 +16,8 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
 
   static const _tabs = [RadioTab(), FavoritesTab()];
@@ -25,6 +27,24 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.initState();
     // Consent + SDK init run in the background; the UI never waits for ads.
     ref.read(adServiceProvider).init();
+    WidgetsBinding.instance.addObserver(this);
+    TiltService.start();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      TiltService.start();
+    } else if (state == AppLifecycleState.paused) {
+      TiltService.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    TiltService.stop();
+    super.dispose();
   }
 
   Future<void> _offerAdFree() async {

@@ -5,6 +5,7 @@ import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/screens/full_player_screen.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/glass.dart';
+import 'package:j_station/widgets/motion.dart';
 
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
@@ -21,17 +22,19 @@ class MiniPlayer extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: GestureDetector(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const FullPlayerScreen()),
-        ),
+      child: Pressable(
+        onTap: () => Navigator.push(context, fullPlayerRoute()),
         child: GlassBox(
           radius: 28,
           padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
           child: Row(
             children: [
-              Artwork(url: current.artworkUrl, size: 48, radius: 16),
+              Artwork(
+                url: current.artworkUrl,
+                size: 48,
+                radius: 16,
+                heroTag: nowPlayingHeroTag,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -66,7 +69,11 @@ class MiniPlayer extends ConsumerWidget {
                     : IconButton.filled(
                         iconSize: 28,
                         tooltip: playing ? 'Pause' : 'Play',
-                        icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                        icon: PlayPauseIcon(
+                          playing: playing,
+                          size: 28,
+                          color: scheme.onPrimary,
+                        ),
                         onPressed: () =>
                             playing ? handler.pause() : handler.play(),
                       ),

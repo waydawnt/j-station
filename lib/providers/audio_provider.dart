@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart' show Brightness, Color, ColorScheme;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -237,3 +239,21 @@ final recentStationsProvider =
     NotifierProvider<RecentStationsNotifier, List<RadioStation>>(
       RecentStationsNotifier.new,
     );
+
+// ---- Adaptive colour ---------------------------------------------------------
+
+/// Dominant colour of the current station's artwork, used to tint the glass
+/// background. Null when there is no artwork (or it cannot be decoded).
+final nowPlayingColorProvider = FutureProvider<Color?>((ref) async {
+  final url = ref.watch(currentPlayingProvider.select((s) => s.artworkUrl));
+  if (url == null || url.isEmpty) return null;
+  try {
+    final scheme = await ColorScheme.fromImageProvider(
+      provider: CachedNetworkImageProvider(url),
+      brightness: Brightness.dark,
+    );
+    return scheme.primary;
+  } catch (_) {
+    return null;
+  }
+});

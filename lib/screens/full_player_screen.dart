@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/audio_handler.dart';
-import 'package:j_station/theme/station_palette.dart';
+import 'package:j_station/theme/city_pop.dart';
+import 'package:j_station/widgets/tuner_dial.dart';
 import 'package:j_station/utils/text_utils.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/station_art.dart';
@@ -151,21 +152,6 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Backdrop tinted with the station's cover colours.
-          if (current.station != null)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    paletteFor(current.station!).top,
-                    paletteFor(current.station!).bottom,
-                  ],
-                ),
-              ),
-            ),
-          ColoredBox(color: scheme.surface.withValues(alpha: 0.80)),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -174,12 +160,12 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                   const Spacer(),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(36),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: scheme.outline, width: 3),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 36,
-                          offset: const Offset(0, 16),
+                          color: scheme.secondary,
+                          offset: const Offset(8, 8),
                         ),
                       ],
                     ),
@@ -187,37 +173,44 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                         ? StationArt(
                             station: current.station!,
                             size: artSize,
-                            radius: 36,
+                            radius: 27,
                             heroTag: nowPlayingHeroTag,
                           )
                         : Artwork(
                             url: current.artworkUrl,
                             size: artSize,
-                            radius: 36,
+                            radius: 27,
                             heroTag: nowPlayingHeroTag,
                           ),
                   ),
                   const Spacer(),
                   GlassBox(
-                    radius: 36,
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+                    radius: 32,
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        const TunerDial(),
+                        const SizedBox(height: 14),
                         Text(
                           current.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                              ?.copyWith(
+                                fontWeight: FontWeight.w900,
+                                color: CityPop.peach,
+                              ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           current.subtitle ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: scheme.onSurfaceVariant),
+                          style: TextStyle(
+                            color: CityPop.peach.withValues(alpha: 0.75),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _LiveBadge(buffering: buffering),
@@ -230,15 +223,20 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                                   padding: EdgeInsets.all(24),
                                   child: CircularProgressIndicator(
                                     strokeWidth: 4,
+                                    color: CityPop.teal,
                                   ),
                                 )
                               : IconButton.filled(
                                   iconSize: 52,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: CityPop.teal,
+                                    foregroundColor: CityPop.navy,
+                                  ),
                                   tooltip: playing ? 'Pause' : 'Play',
                                   icon: PlayPauseIcon(
                                     playing: playing,
                                     size: 52,
-                                    color: scheme.onPrimary,
+                                    color: CityPop.navy,
                                   ),
                                   onPressed: () => playing
                                       ? handler.pause()
@@ -251,6 +249,9 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                           children: [
                             if (station != null)
                               TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: CityPop.peach,
+                                ),
                                 onPressed: () => ref
                                     .read(favoriteStationsProvider.notifier)
                                     .toggle(station),
@@ -265,6 +266,9 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                               valueListenable: handler.sleepRemaining,
                               builder: (context, remaining, _) =>
                                   TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: CityPop.peach,
+                                    ),
                                     onPressed: () =>
                                         _showSleepSheet(context, handler),
                                     icon: Icon(

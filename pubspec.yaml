@@ -31,6 +31,12 @@ flutter:
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito.ttf
+    - family: ZenMaruGothic
+      fonts:
+        - asset: assets/fonts/ZenMaruGothic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ZenMaruGothic-Black.ttf
+          weight: 900
 
 flutter_launcher_icons:
   image_path: "assets/icon/j_station_icon.png"

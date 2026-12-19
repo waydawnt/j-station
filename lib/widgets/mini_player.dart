@@ -5,6 +5,7 @@ import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/screens/full_player_screen.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/station_art.dart';
+import 'package:j_station/theme/city_pop.dart';
 import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/motion.dart';
 
@@ -16,7 +17,6 @@ class MiniPlayer extends ConsumerWidget {
     final current = ref.watch(currentPlayingProvider);
     if (!current.hasContent) return const SizedBox.shrink();
 
-    final scheme = Theme.of(context).colorScheme;
     final playing = ref.watch(isPlayingProvider);
     final buffering = ref.watch(isBufferingProvider);
     final handler = ref.read(audioHandlerProvider);
@@ -52,7 +52,7 @@ class MiniPlayer extends ConsumerWidget {
                       current.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                     Text(
                       buffering ? 'Connecting…' : (current.subtitle ?? ''),
@@ -60,7 +60,7 @@ class MiniPlayer extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: scheme.onSurfaceVariant,
+                        color: CityPop.peach.withValues(alpha: 0.75),
                       ),
                     ),
                   ],
@@ -72,15 +72,22 @@ class MiniPlayer extends ConsumerWidget {
                 child: buffering
                     ? const Padding(
                         padding: EdgeInsets.all(14),
-                        child: CircularProgressIndicator(strokeWidth: 3),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: CityPop.teal,
+                        ),
                       )
                     : IconButton.filled(
                         iconSize: 28,
+                        style: IconButton.styleFrom(
+                          backgroundColor: CityPop.teal,
+                          foregroundColor: CityPop.navy,
+                        ),
                         tooltip: playing ? 'Pause' : 'Play',
                         icon: PlayPauseIcon(
                           playing: playing,
                           size: 28,
-                          color: scheme.onPrimary,
+                          color: CityPop.navy,
                         ),
                         onPressed: () =>
                             playing ? handler.pause() : handler.play(),

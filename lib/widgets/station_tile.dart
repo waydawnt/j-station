@@ -37,12 +37,11 @@ class StationTile extends ConsumerWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               color: isCurrent
-                  ? scheme.primary.withValues(alpha: 0.22)
+                  ? scheme.secondary.withValues(alpha: 0.16)
                   : glassFill(context),
               border: Border.all(
-                color: isCurrent
-                    ? scheme.primary.withValues(alpha: 0.55)
-                    : glassBorder(context),
+                color: isCurrent ? scheme.secondary : glassBorder(context),
+                width: 2,
               ),
             ),
             child: Material(
@@ -54,12 +53,15 @@ class StationTile extends ConsumerWidget {
                   station.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
                 ),
                 subtitle: Row(
                   children: [
                     if (playing) ...[
-                      EqualizerBars(color: scheme.primary),
+                      EqualizerBars(color: scheme.secondary),
                       const SizedBox(width: 8),
                     ],
                     Expanded(
@@ -80,7 +82,7 @@ class StationTile extends ConsumerWidget {
                           : 'Add to favorites',
                       icon: Icon(
                         isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? scheme.primary : null,
+                        color: isFavorite ? scheme.secondary : null,
                       ),
                       onPressed: () => ref
                           .read(favoriteStationsProvider.notifier)

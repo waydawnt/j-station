@@ -1,13 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:j_station/providers/audio_provider.dart';
-import 'package:j_station/services/tilt_service.dart';
+import 'package:j_station/theme/city_pop.dart';
 
 /// Shared "liquid glass" styling: a living gradient backdrop, frosted blur on
 /// the few floating surfaces (nav bar, mini player, player panel), a specular
@@ -19,200 +16,89 @@ bool _isDark(BuildContext context) =>
 
 /// Translucent fill for list items / inputs (no blur, so it is cheap).
 Color glassFill(BuildContext context, {double strength = 1}) => _isDark(context)
-    ? Colors.white.withValues(alpha: 0.08 * strength)
-    : Colors.black.withValues(alpha: 0.05 * strength);
+    ? Colors.white.withValues(alpha: 0.07 * strength)
+    : Colors.white.withValues(alpha: 0.45 * strength);
 
-Color glassBorder(BuildContext context) => _isDark(context)
-    ? Colors.white.withValues(alpha: 0.16)
-    : Colors.black.withValues(alpha: 0.08);
+Color glassBorder(BuildContext context) =>
+    _isDark(context) ? CityPop.pinkSoft.withValues(alpha: 0.35) : CityPop.navy;
 
 /// Space lists need at the bottom so content can scroll above the floating
 /// mini player and navigation bar.
 double glassBottomInset(BuildContext context) =>
     160 + MediaQuery.paddingOf(context).bottom;
 
-/// Full-screen gradient with slowly drifting colour glows. The main glow takes
-/// its colour from the artwork of whatever is playing.
-class GlassBackground extends ConsumerStatefulWidget {
+/// Peach paper (navy night in dark mode) with a faint retro sun-stripe motif.
+class GlassBackground extends StatelessWidget {
   const GlassBackground({super.key, required this.child});
 
   final Widget child;
 
   @override
-  ConsumerState<GlassBackground> createState() => _GlassBackgroundState();
-}
-
-class _GlassBackgroundState extends ConsumerState<GlassBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 26),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _drift.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = _isDark(context);
-    final tint = ref.watch(nowPlayingColorProvider);
-    final accent = tint ?? scheme.primary;
-    final second = dark ? const Color(0xFF4F5BFF) : const Color(0xFFA9B4FF);
-
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: dark
-                  ? const [
-                      Color(0xFF16080B),
-                      Color(0xFF1F0E17),
-                      Color(0xFF120B1C),
-                    ]
-                  : const [
-                      Color(0xFFFFF3F1),
-                      Color(0xFFFDE6E3),
-                      Color(0xFFF3E9FA),
-                    ],
-            ),
-          ),
-        ),
-        RepaintBoundary(
-          child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: accent),
-            duration: const Duration(milliseconds: 1200),
-            builder: (context, color, _) => AnimatedBuilder(
-              animation: _drift,
-              builder: (context, _) {
-                final t = _drift.value * 2 * math.pi;
-                return Stack(
-                  children: [
-                    Positioned(
-                      top: -120 + 60 * math.sin(t),
-                      left: -100 + 70 * math.cos(t),
-                      child: _Glow(
-                        color: color ?? accent,
-                        size: 400,
-                        alpha: dark ? 0.38 : 0.24,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 20 + 60 * math.cos(t * 0.8 + 1),
-                      right: -140 + 60 * math.sin(t * 0.8 + 1),
-                      child: _Glow(
-                        color: second,
-                        size: 440,
-                        alpha: dark ? 0.30 : 0.25,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-        // Sakura petals drifting down, behind everything.
+        ColoredBox(color: scheme.surface),
         IgnorePointer(
           child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _drift,
-              builder: (context, _) => CustomPaint(
-                size: Size.infinite,
-                painter: _PetalPainter(_drift.value, dark),
-              ),
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _SunPainter(_isDark(context)),
             ),
           ),
         ),
-        widget.child,
+        child,
       ],
     );
   }
 }
 
-class _PetalPainter extends CustomPainter {
-  _PetalPainter(this.t, this.dark);
-
-  final double t;
+class _SunPainter extends CustomPainter {
+  _SunPainter(this.dark);
   final bool dark;
-
-  static const _count = 9;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    for (var i = 0; i < _count; i++) {
-      final r = math.Random(i * 7919 + 13);
-      final speed = 1 + (i % 3); // integer, so the loop is seamless
-      final y = ((t * speed + r.nextDouble()) % 1) * (size.height + 60) - 30;
-      final sway = math.sin((t * speed + r.nextDouble()) * 2 * math.pi) * 28;
-      final x = r.nextDouble() * size.width + sway;
-      final scale = 0.7 + r.nextDouble() * 0.9;
-      paint.color = (dark ? const Color(0xFFFFB7D5) : const Color(0xFFFF8FB8))
-          .withValues(alpha: dark ? 0.34 : 0.45);
-      canvas
-        ..save()
-        ..translate(x, y)
-        ..rotate(t * 2 * math.pi * speed + i)
-        ..drawOval(
-          Rect.fromCenter(
-            center: Offset.zero,
-            width: 13 * scale,
-            height: 8 * scale,
-          ),
+    final c = Offset(size.width * 0.92, size.height * 0.1);
+    final r = size.width * 0.34;
+    final paint = Paint()
+      ..color = (dark ? CityPop.pink : CityPop.pink).withValues(
+        alpha: dark ? 0.16 : 0.14,
+      );
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    // Sun disc cut by horizontal stripes that grow towards the bottom.
+    var y = c.dy - r;
+    var gap = 2.0;
+    while (y < c.dy + r) {
+      final h = 9.0;
+      final dy = (y + h / 2 - c.dy).abs();
+      if (dy < r) {
+        final half = math.sqrt(r * r - dy * dy);
+        canvas.drawRect(
+          Rect.fromLTRB(c.dx - half, y, c.dx + half, y + h),
           paint,
-        )
-        ..restore();
+        );
+      }
+      y += h + gap;
+      if (y > c.dy) gap += 1.2;
     }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _PetalPainter old) =>
-      old.t != t || old.dark != dark;
+  bool shouldRepaint(covariant _SunPainter old) => old.dark != dark;
 }
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.size, required this.alpha});
-
-  final Color color;
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: 0),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A frosted-glass surface: blur + light gradient + bright rim + a specular
-/// highlight that slides across it as the phone is tilted.
+/// A solid navy "cassette" surface used for the few floating elements (nav
+/// bar, mini player, player panel): flat colour, bold outline, hard shadow.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
     required this.child,
     this.radius = 28,
-    this.blur = 28,
+    this.blur = 0,
     this.padding = EdgeInsets.zero,
   });
 
@@ -224,86 +110,27 @@ class GlassBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = _isDark(context);
-    final shape = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: shape,
+        color: dark ? CityPop.navyLift : CityPop.navy,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: dark ? CityPop.pinkSoft.withValues(alpha: 0.5) : CityPop.navy,
+          width: 2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.35 : 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: (dark ? Colors.black : CityPop.pink).withValues(alpha: 0.35),
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: shape,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? [
-                        Colors.white.withValues(alpha: 0.18),
-                        Colors.white.withValues(alpha: 0.06),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.70),
-                        Colors.white.withValues(alpha: 0.35),
-                      ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.25 : 0.8),
-                width: 1,
-              ),
-            ),
-            child: Stack(
-              children: [
-                Padding(padding: padding, child: child),
-                Positioned.fill(
-                  child: IgnorePointer(child: _Specular(dark: dark)),
-                ),
-              ],
-            ),
-          ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: CityPop.peach),
+        child: IconTheme(
+          data: const IconThemeData(color: CityPop.peach),
+          child: Padding(padding: padding, child: child),
         ),
-      ),
-    );
-  }
-}
-
-/// Soft diagonal sheen whose position follows the phone's tilt.
-class _Specular extends StatelessWidget {
-  const _Specular({required this.dark});
-
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: ValueListenableBuilder<Offset>(
-        valueListenable: TiltService.tilt,
-        builder: (context, tilt, _) {
-          final peak = dark ? 0.26 : 0.55;
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment(-1.6 + tilt.dx * 1.8, -1.2 + tilt.dy * 1.2),
-                end: Alignment(1.0 + tilt.dx * 1.8, 1.2 + tilt.dy * 1.2),
-                colors: [
-                  Colors.white.withValues(alpha: 0),
-                  Colors.white.withValues(alpha: peak),
-                  Colors.white.withValues(alpha: 0),
-                ],
-                stops: const [0.30, 0.46, 0.62],
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -405,23 +232,7 @@ class _GlassNavBarState extends State<GlassNavBar>
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(26),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                scheme.primary.withValues(alpha: 0.42),
-                                scheme.primary.withValues(alpha: 0.22),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.35),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: scheme.primary.withValues(alpha: 0.35),
-                                blurRadius: 14,
-                              ),
-                            ],
+                            color: scheme.secondary,
                           ),
                         ),
                       ),
@@ -465,8 +276,11 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final color = selected
+        ? (Theme.of(context).brightness == Brightness.dark
+              ? CityPop.navy
+              : Colors.white)
+        : CityPop.peach.withValues(alpha: 0.75);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -481,7 +295,7 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           style: TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
             color: color,
           ),
           child: Text(item.label),

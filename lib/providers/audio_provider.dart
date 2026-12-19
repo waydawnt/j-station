@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:j_station/models/podcast.dart';
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/services/api_service.dart';
 import 'package:j_station/services/audio_handler.dart';
@@ -90,33 +89,6 @@ final filteredStationsProvider = Provider<AsyncValue<List<RadioStation>>>((
     }).toList();
   });
 });
-
-// ---- Podcasts ---------------------------------------------------------------
-
-/// Category label -> iTunes search term.
-const podcastCategories = <String, String>{
-  'Top': 'podcast',
-  'Learn Japanese': 'learn japanese',
-  'News': 'ニュース',
-  'Comedy': 'お笑い',
-  'Business': 'ビジネス',
-  'Music': '音楽',
-  'Stories': '物語',
-};
-
-final podcastTermProvider = NotifierProvider<ValueHolder<String>, String>(
-  () => ValueHolder('podcast'),
-);
-
-final podcastProvider = FutureProvider<List<Podcast>>((ref) async {
-  final term = ref.watch(podcastTermProvider);
-  return ref.watch(apiServiceProvider).fetchPodcasts(term: term);
-});
-
-final podcastEpisodesProvider =
-    FutureProvider.family<List<PodcastEpisode>, String>((ref, feedUrl) async {
-      return ref.watch(apiServiceProvider).fetchPodcastEpisodes(feedUrl);
-    });
 
 // ---- Playback state ---------------------------------------------------------
 
@@ -212,7 +184,7 @@ final currentPlayingProvider =
       CurrentPlayingNotifier.new,
     );
 
-// ---- Favorites, subscriptions, history --------------------------------------
+// ---- Favorites and history --------------------------------------
 
 class FavoriteStationsNotifier extends Notifier<List<RadioStation>> {
   static const _key = 'favorite_stations';
@@ -238,32 +210,6 @@ class FavoriteStationsNotifier extends Notifier<List<RadioStation>> {
 final favoriteStationsProvider =
     NotifierProvider<FavoriteStationsNotifier, List<RadioStation>>(
       FavoriteStationsNotifier.new,
-    );
-
-class SubscriptionsNotifier extends Notifier<List<Podcast>> {
-  static const _key = 'subscribed_podcasts';
-
-  @override
-  List<Podcast> build() {
-    final raw = ref.read(sharedPrefsProvider).getStringList(_key) ?? [];
-    return raw.map((e) => Podcast.fromJson(jsonDecode(e))).toList();
-  }
-
-  bool isSubscribed(String feedUrl) => state.any((p) => p.feedUrl == feedUrl);
-
-  void toggle(Podcast podcast) {
-    state = isSubscribed(podcast.feedUrl)
-        ? state.where((p) => p.feedUrl != podcast.feedUrl).toList()
-        : [podcast, ...state];
-    ref
-        .read(sharedPrefsProvider)
-        .setStringList(_key, state.map((p) => jsonEncode(p.toJson())).toList());
-  }
-}
-
-final subscriptionsProvider =
-    NotifierProvider<SubscriptionsNotifier, List<Podcast>>(
-      SubscriptionsNotifier.new,
     );
 
 class RecentStationsNotifier extends Notifier<List<RadioStation>> {

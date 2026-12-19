@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/screens/full_player_screen.dart';
 import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/glass.dart';
 
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
@@ -19,73 +20,56 @@ class MiniPlayer extends ConsumerWidget {
     final handler = ref.read(audioHandlerProvider);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-      child: Material(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const FullPlayerScreen()),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const FullPlayerScreen()),
+        ),
+        child: GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+          child: Row(
             children: [
-              if (buffering)
-                const LinearProgressIndicator(minHeight: 2)
-              else
-                const SizedBox(height: 2),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 6, 6, 8),
-                child: Row(
+              Artwork(url: current.artworkUrl, size: 48, radius: 16),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Artwork(
-                      url: current.artworkUrl,
-                      size: 48,
-                      fallbackIcon: current.isLive
-                          ? Icons.radio
-                          : Icons.podcasts,
+                    Text(
+                      current.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            current.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSecondaryContainer,
-                            ),
-                          ),
-                          Text(
-                            buffering
-                                ? 'Connecting…'
-                                : (current.subtitle ?? ''),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSecondaryContainer.withValues(
-                                alpha: 0.75,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      buffering ? 'Connecting…' : (current.subtitle ?? ''),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ),
-                    IconButton.filled(
-                      iconSize: 28,
-                      tooltip: playing ? 'Pause' : 'Play',
-                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                      onPressed: () =>
-                          playing ? handler.pause() : handler.play(),
                     ),
                   ],
                 ),
+              ),
+              SizedBox(
+                width: 52,
+                height: 52,
+                child: buffering
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      )
+                    : IconButton.filled(
+                        iconSize: 28,
+                        tooltip: playing ? 'Pause' : 'Play',
+                        icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                        onPressed: () =>
+                            playing ? handler.pause() : handler.play(),
+                      ),
               ),
             ],
           ),

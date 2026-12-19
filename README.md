@@ -8,13 +8,12 @@ J‑Station is a feature‑rich Flutter MVP for discovering and playing Japanese
 
 ## ✨ Features
 
-- 🔴 **Live Japanese Radio** – Browse and stream hundreds of stations (Radio Browser API) with search and genre filters, cached for offline start-up
-- 🎙 **Podcasts** – Category browsing and search (iTunes Search API), full episode lists with dates and descriptions
-- ❤️ **Library** – Favorite stations, subscribe to podcasts, recently played
-- 🔊 **Background playback** – Lock-screen and notification controls, automatic reconnect for dropped streams
-- ⏱ **Sleep timer**, playback speed and ±10s skip for podcasts
-- 🌗 **Material 3 UI** with light and dark themes
-- 💰 **Minimal ads** – adaptive banner, capped interstitials, native cards, and an optional rewarded "ad-free for 1 hour" (with UMP consent)
+- 🔴 **Live Japanese Radio** – Hundreds of stations (Radio Browser API) with search, genre filters and offline-start cache
+- ❤️ **Favorites & recently played**
+- 🔊 **Background playback** – lock-screen controls and automatic reconnect for dropped streams
+- ⏱ **Sleep timer**
+- 🪟 **Liquid-glass UI** – frosted floating player and navigation, light and dark themes
+- 💰 **Minimal ads** – banner, capped interstitials, native cards and an optional rewarded "ad-free for 1 hour" (with UMP consent)
 
 ---
 
@@ -26,7 +25,6 @@ J‑Station is a feature‑rich Flutter MVP for discovering and playing Japanese
 | State Management | Riverpod 3.0+ |
 | Audio Playback | `just_audio` + `audio_service` |
 | Networking | `http` |
-| Feed Parsing | `webfeed_plus` |
 | Monetization | `google_mobile_ads` |
 
 ---
@@ -124,7 +122,6 @@ j-station/
   ```
   https://itunes.apple.com/search?term=podcast&country=JP&media=podcast&limit=50
   ```
-- **Podcast Episodes:** RSS feeds are parsed using `webfeed_plus`
 
 ### Monetization
 - Banner ad placeholders are included on the radio list and full player screen

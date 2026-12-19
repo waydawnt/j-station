@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:j_station/screens/favorites_tab.dart';
-import 'package:j_station/screens/podcasts_tab.dart';
 import 'package:j_station/screens/radio_tab.dart';
 import 'package:j_station/services/ad_service.dart';
 import 'package:j_station/widgets/banner_ad_widget.dart';
+import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/mini_player.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -18,7 +18,7 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   int _selectedIndex = 0;
 
-  static const _tabs = [RadioTab(), PodcastsTab(), FavoritesTab()];
+  static const _tabs = [RadioTab(), FavoritesTab()];
 
   @override
   void initState() {
@@ -93,34 +93,52 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // Kept at the top, well away from the playback controls.
-          const BannerAdWidget(),
-          Expanded(
-            child: IndexedStack(index: _selectedIndex, children: _tabs),
+          Positioned.fill(
+            child: Column(
+              children: [
+                // Kept at the top, well away from the playback controls.
+                const BannerAdWidget(),
+                Expanded(
+                  child: IndexedStack(index: _selectedIndex, children: _tabs),
+                ),
+              ],
+            ),
           ),
-          const MiniPlayer(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.radio_outlined),
-            selectedIcon: Icon(Icons.radio),
-            label: 'Radio',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.podcasts_outlined),
-            selectedIcon: Icon(Icons.podcasts),
-            label: 'Podcasts',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
-            label: 'Library',
+          // Floating glass player + navigation over the scrolling content.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MiniPlayer(),
+                    GlassNavBar(
+                      selectedIndex: _selectedIndex,
+                      onSelected: (i) => setState(() => _selectedIndex = i),
+                      items: const [
+                        GlassNavItem(
+                          Icons.radio_outlined,
+                          Icons.radio,
+                          'Radio',
+                        ),
+                        GlassNavItem(
+                          Icons.favorite_border,
+                          Icons.favorite,
+                          'Favorites',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

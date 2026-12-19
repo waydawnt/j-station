@@ -6,6 +6,7 @@ import 'package:j_station/providers/audio_provider.dart';
 import 'package:j_station/services/playback_actions.dart';
 import 'package:j_station/widgets/artwork.dart';
 import 'package:j_station/widgets/error_retry.dart';
+import 'package:j_station/widgets/glass.dart';
 import 'package:j_station/widgets/native_ad_card.dart';
 import 'package:j_station/widgets/station_tile.dart';
 
@@ -59,7 +60,6 @@ class _RadioTabState extends ConsumerState<RadioTab> {
               child: SearchBar(
                 controller: _controller,
                 hintText: 'Search stations',
-                elevation: const WidgetStatePropertyAll(0),
                 leading: const Icon(Icons.search),
                 trailing: [
                   if (query.isNotEmpty)
@@ -161,7 +161,9 @@ class _RadioTabState extends ConsumerState<RadioTab> {
                     );
                   },
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: glassBottomInset(context)),
+                ),
               ];
             },
           ),

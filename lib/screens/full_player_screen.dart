@@ -1,10 +1,14 @@
-import 'package:audio_service/audio_service.dart';
+import 'dart:ui';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:j_station/providers/audio_provider.dart';
+import 'package:j_station/services/audio_handler.dart';
 import 'package:j_station/utils/text_utils.dart';
 import 'package:j_station/widgets/artwork.dart';
+import 'package:j_station/widgets/glass.dart';
 
 class FullPlayerScreen extends ConsumerWidget {
   const FullPlayerScreen({super.key});
@@ -16,9 +20,6 @@ class FullPlayerScreen extends ConsumerWidget {
     final playing = ref.watch(isPlayingProvider);
     final buffering = ref.watch(isBufferingProvider);
     final handler = ref.read(audioHandlerProvider);
-    final duration = ref.watch(currentMediaProvider).value?.duration;
-    final speed = ref.watch(playbackStateProvider).value?.speed ?? 1.0;
-    final isLive = current.isLive;
 
     final station = current.station;
     final isFavorite =
@@ -38,7 +39,11 @@ class FullPlayerScreen extends ConsumerWidget {
       });
     }
 
+    final artSize = MediaQuery.sizeOf(context).width * 0.62;
+
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.keyboard_arrow_down, size: 32),
@@ -47,153 +52,139 @@ class FullPlayerScreen extends ConsumerWidget {
         title: const Text('Now Playing'),
         centerTitle: true,
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.shadow.withValues(alpha: 0.25),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Artwork(
-                  url: current.artworkUrl,
-                  size: MediaQuery.sizeOf(context).width * 0.7,
-                  radius: 28,
-                  fallbackIcon: isLive ? Icons.radio : Icons.podcasts,
-                ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Blurred artwork as the backdrop, tinted so text stays readable.
+          if (current.artworkUrl != null && current.artworkUrl!.isNotEmpty)
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
+              child: CachedNetworkImage(
+                imageUrl: current.artworkUrl!,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => const SizedBox.shrink(),
               ),
-              const Spacer(),
-              Text(
-                current.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                current.subtitle ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: scheme.outline),
-              ),
-              const SizedBox(height: 12),
-              if (isLive)
-                _LiveBadge(buffering: buffering)
-              else
-                _SeekBar(duration: duration, handler: handler),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ),
+          ColoredBox(color: scheme.surface.withValues(alpha: 0.72)),
+          const GlassBackground(child: SizedBox.expand()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
                 children: [
-                  if (!isLive)
-                    IconButton(
-                      iconSize: 36,
-                      tooltip: 'Back 10 seconds',
-                      icon: const Icon(Icons.replay_10),
-                      onPressed: handler.rewind,
-                    ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 84,
-                    height: 84,
-                    child: buffering
-                        ? const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: CircularProgressIndicator(strokeWidth: 4),
-                          )
-                        : IconButton.filled(
-                            iconSize: 52,
-                            tooltip: playing ? 'Pause' : 'Play',
-                            icon: Icon(
-                              playing ? Icons.pause : Icons.play_arrow,
-                            ),
-                            onPressed: () =>
-                                playing ? handler.pause() : handler.play(),
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (!isLive)
-                    IconButton(
-                      iconSize: 36,
-                      tooltip: 'Forward 10 seconds',
-                      icon: const Icon(Icons.forward_10),
-                      onPressed: handler.fastForward,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  if (station != null)
-                    IconButton(
-                      tooltip: isFavorite
-                          ? 'Remove from favorites'
-                          : 'Add to favorites',
-                      icon: Icon(
-                        isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? scheme.primary : null,
-                      ),
-                      onPressed: () => ref
-                          .read(favoriteStationsProvider.notifier)
-                          .toggle(station),
-                    ),
-                  if (!isLive)
-                    PopupMenuButton<double>(
-                      tooltip: 'Playback speed',
-                      initialValue: speed,
-                      onSelected: handler.setSpeed,
-                      itemBuilder: (_) => [
-                        for (final s in const [0.75, 1.0, 1.25, 1.5, 2.0])
-                          PopupMenuItem(value: s, child: Text('${s}x')),
-                      ],
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          '${speed}x',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                  const Spacer(),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(36),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          blurRadius: 36,
+                          offset: const Offset(0, 16),
                         ),
-                      ),
+                      ],
                     ),
-                  ValueListenableBuilder<Duration?>(
-                    valueListenable: handler.sleepRemaining,
-                    builder: (context, remaining, _) => TextButton.icon(
-                      onPressed: () => _showSleepSheet(context, handler),
-                      icon: Icon(
-                        remaining == null
-                            ? Icons.bedtime_outlined
-                            : Icons.bedtime,
-                      ),
-                      label: Text(
-                        remaining == null
-                            ? 'Sleep timer'
-                            : formatDuration(remaining),
-                      ),
+                    child: Artwork(
+                      url: current.artworkUrl,
+                      size: artSize,
+                      radius: 36,
+                    ),
+                  ),
+                  const Spacer(),
+                  GlassBox(
+                    radius: 36,
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          current.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          current.subtitle ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 12),
+                        _LiveBadge(buffering: buffering),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: 84,
+                          height: 84,
+                          child: buffering
+                              ? const Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 4,
+                                  ),
+                                )
+                              : IconButton.filled(
+                                  iconSize: 52,
+                                  tooltip: playing ? 'Pause' : 'Play',
+                                  icon: Icon(
+                                    playing ? Icons.pause : Icons.play_arrow,
+                                  ),
+                                  onPressed: () => playing
+                                      ? handler.pause()
+                                      : handler.play(),
+                                ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            if (station != null)
+                              TextButton.icon(
+                                onPressed: () => ref
+                                    .read(favoriteStationsProvider.notifier)
+                                    .toggle(station),
+                                icon: Icon(
+                                  isFavorite
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                ),
+                                label: Text(isFavorite ? 'Saved' : 'Favorite'),
+                              ),
+                            ValueListenableBuilder<Duration?>(
+                              valueListenable: handler.sleepRemaining,
+                              builder: (context, remaining, _) =>
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        _showSleepSheet(context, handler),
+                                    icon: Icon(
+                                      remaining == null
+                                          ? Icons.bedtime_outlined
+                                          : Icons.bedtime,
+                                    ),
+                                    label: Text(
+                                      remaining == null
+                                          ? 'Sleep timer'
+                                          : formatDuration(remaining),
+                                    ),
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  void _showSleepSheet(BuildContext context, handler) {
+  void _showSleepSheet(BuildContext context, MyAudioHandler handler) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -241,7 +232,7 @@ class _LiveBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.errorContainer,
+        color: scheme.errorContainer.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -259,59 +250,6 @@ class _LiveBadge extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SeekBar extends StatefulWidget {
-  const _SeekBar({required this.duration, required this.handler});
-
-  final Duration? duration;
-  final AudioHandler handler;
-
-  @override
-  State<_SeekBar> createState() => _SeekBarState();
-}
-
-class _SeekBarState extends State<_SeekBar> {
-  double? _drag;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = widget.duration;
-    return StreamBuilder<Duration>(
-      stream: AudioService.position,
-      builder: (context, snapshot) {
-        final position = snapshot.data ?? Duration.zero;
-        final totalMs = (total?.inMilliseconds ?? 0).toDouble();
-        final value = (_drag ?? position.inMilliseconds.toDouble()).clamp(
-          0.0,
-          totalMs > 0 ? totalMs : 1.0,
-        );
-        return Column(
-          children: [
-            Slider(
-              value: value,
-              max: totalMs > 0 ? totalMs : 1.0,
-              onChanged: totalMs > 0 ? (v) => setState(() => _drag = v) : null,
-              onChangeEnd: (v) {
-                widget.handler.seek(Duration(milliseconds: v.round()));
-                setState(() => _drag = null);
-              },
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(formatDuration(Duration(milliseconds: value.round()))),
-                  Text(total == null ? '--:--' : formatDuration(total)),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

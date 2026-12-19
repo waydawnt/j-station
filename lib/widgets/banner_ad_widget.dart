@@ -16,7 +16,8 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   // Google's test banner ad unit ID - use this during development and testing
   // Replace with your real ad unit ID after AdMob approval
-  static const String _adUnitId = 'ca-app-pub-3940256099942544/6300978111';
+  // static const String _adUnitId = 'ca-app-pub-3940256099942544/6300978111';
+  static const String _adUnitId = 'ca-app-pub-1555724127149344/9744534204';
 
   @override
   void initState() {

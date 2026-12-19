@@ -16,7 +16,7 @@ class ApiService {
     try {
       final response = await http.get(
         Uri.parse(radioApiUrl),
-        headers: {'User-Agent': 'J-Station/0.3.1'},
+        headers: {'User-Agent': 'J-Station/0.3.3'},
       );
 
       if (response.statusCode == 200) {

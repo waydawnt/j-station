@@ -54,13 +54,20 @@ class MiniPlayer extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
-                    Text(
-                      buffering ? 'Connecting…' : (current.subtitle ?? ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: CityPop.peach.withValues(alpha: 0.75),
+                    ValueListenableBuilder<String?>(
+                      valueListenable: handler.songTitle,
+                      builder: (context, song, _) => Text(
+                        buffering
+                            ? 'Connecting…'
+                            : (song != null
+                                  ? '♪ $song'
+                                  : (current.subtitle ?? '')),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: CityPop.peach.withValues(alpha: 0.75),
+                        ),
                       ),
                     ),
                   ],

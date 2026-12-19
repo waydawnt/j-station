@@ -14,6 +14,18 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       if (state == ProcessingState.completed) _onCompleted();
     });
 
+    // Most radio streams announce the current song through ICY metadata.
+    _player.icyMetadataStream.listen((info) {
+      final raw = info?.info?.title?.trim();
+      final stationName = mediaItem.value?.title.trim().toLowerCase();
+      final usable =
+          raw != null &&
+          raw.length > 2 &&
+          raw.toLowerCase() != stationName &&
+          _isLive;
+      songTitle.value = usable ? raw : null;
+    });
+
     _player.durationStream.listen((duration) {
       final item = mediaItem.value;
       if (item != null && duration != null && !_isLive) {
@@ -29,6 +41,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   bool _reconnecting = false;
 
   bool get _isLive => mediaItem.value?.extras?['live'] == true;
+
+  /// Song currently announced by the stream, or null when it does not say.
+  final ValueNotifier<String?> songTitle = ValueNotifier(null);
 
   /// Remaining time on the sleep timer, or null when it is off.
   final ValueNotifier<Duration?> sleepRemaining = ValueNotifier(null);
@@ -156,6 +171,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
           : null,
       extras: {'live': isLive},
     );
+    songTitle.value = null;
     mediaItem.add(item);
 
     try {

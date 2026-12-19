@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:j_station/models/radio_station.dart';
 import 'package:j_station/providers/audio_provider.dart';
@@ -212,7 +213,12 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
                             color: CityPop.peach.withValues(alpha: 0.75),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        ValueListenableBuilder<String?>(
+                          valueListenable: handler.songTitle,
+                          builder: (context, song, _) => song == null
+                              ? const SizedBox(height: 12)
+                              : _SongLine(song: song),
+                        ),
                         _LiveBadge(buffering: buffering),
                         const SizedBox(height: 16),
                         SizedBox(
@@ -330,6 +336,43 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SongLine extends StatelessWidget {
+  const _SongLine({required this.song});
+  final String song;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.music_note, size: 20, color: CityPop.teal),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              song,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                color: CityPop.teal,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Find this song on YouTube',
+            icon: const Icon(Icons.search, color: CityPop.peach),
+            onPressed: () => launchUrl(
+              Uri.https('www.youtube.com', '/results', {'search_query': song}),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        ],
       ),
     );
   }

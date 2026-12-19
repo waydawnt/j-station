@@ -53,19 +53,19 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     final live = _isLive;
     return PlaybackState(
       controls: [
-        if (!live) MediaControl.rewind,
+        if (!live) MediaControl.rewind else MediaControl.skipToPrevious,
         if (_player.playing) MediaControl.pause else MediaControl.play,
-        if (!live) MediaControl.fastForward,
+        if (!live) MediaControl.fastForward else MediaControl.skipToNext,
         MediaControl.stop,
       ],
       systemActions: live
-          ? const {}
+          ? const {MediaAction.skipToNext, MediaAction.skipToPrevious}
           : const {
               MediaAction.seek,
               MediaAction.seekForward,
               MediaAction.seekBackward,
             },
-      androidCompactActionIndices: live ? const [0] : const [0, 1, 2],
+      androidCompactActionIndices: const [0, 1, 2],
       processingState: const {
         ProcessingState.idle: AudioProcessingState.idle,
         ProcessingState.loading: AudioProcessingState.loading,
@@ -116,6 +116,15 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ---- Transport controls -------------------------------------------------
+
+  /// Set by the UI: moves to the next (+1) or previous (-1) station.
+  Future<void> Function(int delta)? stationSkipper;
+
+  @override
+  Future<void> skipToNext() async => stationSkipper?.call(1);
+
+  @override
+  Future<void> skipToPrevious() async => stationSkipper?.call(-1);
 
   @override
   Future<void> play() => _player.play();

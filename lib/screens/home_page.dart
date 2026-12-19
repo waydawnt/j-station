@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:j_station/providers/audio_provider.dart';
+import 'package:j_station/services/playback_actions.dart';
 import 'package:j_station/screens/favorites_tab.dart';
 import 'package:j_station/screens/radio_tab.dart';
 import 'package:j_station/services/ad_service.dart';
@@ -25,6 +27,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.initState();
     // Consent + SDK init run in the background; the UI never waits for ads.
     ref.read(adServiceProvider).init();
+    // Lock-screen / headset next and previous move through the station list.
+    ref.read(audioHandlerProvider).stationSkipper = (delta) async {
+      final stations = ref.read(radioStationProvider).value;
+      if (stations == null || stations.isEmpty || !mounted) return;
+      final url = ref.read(currentPlayingProvider).url;
+      final i = stations.indexWhere((s) => s.urlResolved == url);
+      final next = stations[((i < 0 ? 0 : i) + delta) % stations.length];
+      await playStation(context, ref, next);
+    };
   }
 
   @override

@@ -66,6 +66,72 @@ final radioGenreProvider = NotifierProvider<ValueHolder<String?>, String?>(
   () => ValueHolder<String?>(null),
 );
 
+class RadioMood {
+  const RadioMood(this.id, this.label, this.kanji, this.keywords);
+  final String id;
+  final String label;
+  final String kanji;
+  final List<String> keywords;
+}
+
+/// Hand-made collections: a mood is a set of tag keywords, so the long
+/// station list becomes a few easy places to start.
+const radioMoods = [
+  RadioMood('study', 'Study & chill', '静', [
+    'lofi',
+    'lo-fi',
+    'chill',
+    'ambient',
+    'piano',
+    'classical',
+    'instrumental',
+    'relax',
+  ]),
+  RadioMood('night', 'Late night', '夜', [
+    'jazz',
+    'citypop',
+    'city pop',
+    'vaporwave',
+    'aesthetic',
+    'lounge',
+    'blues',
+    'synthwave',
+  ]),
+  RadioMood('anime', 'Anime & games', '夢', [
+    'anime',
+    'vocaloid',
+    'game',
+    'otaku',
+    'soundtrack',
+    'ost',
+  ]),
+  RadioMood('energy', 'Energy', '雷', [
+    'rock',
+    'metal',
+    'punk',
+    'dance',
+    'electronic',
+    'edm',
+    'techno',
+    'idol',
+    'j-pop',
+    'jpop',
+    'pop',
+  ]),
+  RadioMood('talk', 'News & talk', '報', [
+    'news',
+    'talk',
+    'culture',
+    'nhk',
+    'sport',
+    'comedy',
+  ]),
+];
+
+final radioMoodProvider = NotifierProvider<ValueHolder<String?>, String?>(
+  () => ValueHolder<String?>(null),
+);
+
 const radioGenres = [
   'pop',
   'news',
@@ -82,8 +148,16 @@ final filteredStationsProvider = Provider<AsyncValue<List<RadioStation>>>((
 ) {
   final query = ref.watch(radioSearchProvider).trim().toLowerCase();
   final genre = ref.watch(radioGenreProvider);
+  final moodId = ref.watch(radioMoodProvider);
+  final mood = moodId == null
+      ? null
+      : radioMoods.firstWhere((m) => m.id == moodId);
   return ref.watch(radioStationProvider).whenData((stations) {
     return stations.where((s) {
+      if (mood != null) {
+        final text = '${s.tags} ${s.name}'.toLowerCase();
+        if (!mood.keywords.any(text.contains)) return false;
+      }
       if (genre != null && !s.tags.toLowerCase().contains(genre)) return false;
       if (query.isEmpty) return true;
       return s.name.toLowerCase().contains(query) ||

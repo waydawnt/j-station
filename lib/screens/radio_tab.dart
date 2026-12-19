@@ -48,7 +48,9 @@ class _RadioTabState extends ConsumerState<RadioTab> {
     final recents = ref.watch(recentStationsProvider);
     final query = ref.watch(radioSearchProvider);
     final genre = ref.watch(radioGenreProvider);
-    final showRecents = recents.isNotEmpty && query.isEmpty && genre == null;
+    final mood = ref.watch(radioMoodProvider);
+    final showRecents =
+        recents.isNotEmpty && query.isEmpty && genre == null && mood == null;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -73,6 +75,28 @@ class _RadioTabState extends ConsumerState<RadioTab> {
                     ),
                 ],
                 onChanged: (v) => ref.read(radioSearchProvider.notifier).set(v),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 92,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                children: [
+                  for (var i = 0; i < radioMoods.length; i++)
+                    _MoodCard(
+                      mood: radioMoods[i],
+                      colors: _moodColors[i],
+                      selected: mood == radioMoods[i].id,
+                      onTap: () => ref
+                          .read(radioMoodProvider.notifier)
+                          .set(
+                            mood == radioMoods[i].id ? null : radioMoods[i].id,
+                          ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -215,6 +239,83 @@ class _RecentItem extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+const _moodColors = [
+  [Color(0xFF7FD1FF), Color(0xFF3A8DDE)],
+  [Color(0xFF7B5CFF), Color(0xFFFF6FB5)],
+  [Color(0xFFC3A8FF), Color(0xFF6C4DE0)],
+  [Color(0xFFFF9F7A), Color(0xFFE8336B)],
+  [Color(0xFF9BE8C8), Color(0xFF2FAE8F)],
+];
+
+class _MoodCard extends StatelessWidget {
+  const _MoodCard({
+    required this.mood,
+    required this.colors,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final RadioMood mood;
+  final List<Color> colors;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: 128,
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colors,
+            ),
+            border: Border.all(
+              color: selected ? scheme.onSurface : Colors.transparent,
+              width: 3,
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -2,
+                top: -10,
+                child: Text(
+                  mood.kanji,
+                  style: TextStyle(
+                    fontSize: 54,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white.withValues(alpha: 0.35),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Text(
+                  mood.label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    height: 1.1,
+                    color: Color(0xFF141A3D),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

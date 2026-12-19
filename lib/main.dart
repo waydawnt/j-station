@@ -105,7 +105,7 @@ class MyApp extends StatelessWidget {
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       builder: (context, child) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
+        final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,

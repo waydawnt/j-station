@@ -365,6 +365,14 @@ class _SongLine extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Find the lyrics',
+            icon: const Icon(Icons.lyrics_outlined, color: CityPop.peach),
+            onPressed: () => launchUrl(
+              Uri.https('www.google.com', '/search', {'q': '$song lyrics'}),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+          IconButton(
             tooltip: 'Find this song on YouTube',
             icon: const Icon(Icons.search, color: CityPop.peach),
             onPressed: () => launchUrl(

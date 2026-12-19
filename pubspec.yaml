@@ -1,7 +1,7 @@
 name: j_station
 description: "MVP for Japanese radio and podcast streaming"
 publish_to: 'none'
-version: 0.4.0+10
+version: 0.5.0+11
 
 environment:
   sdk: ^3.10.0
@@ -43,3 +43,5 @@ flutter_launcher_icons:
   image_path: "assets/icon/j_station_icon.png"
   android: true
   ios: true
+  adaptive_icon_background: "#1F2A5A"
+  adaptive_icon_foreground: "assets/icon/j_station_icon_fg.png"

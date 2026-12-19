@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,9 +71,10 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
     try {
       await _player.setUrl(mediaItem.id);
-      play();
+      unawaited(_player.play());
     } catch (e) {
-      throw 'Error: $e';
+      await _player.stop();
+      throw Exception('Could not play "${mediaItem.title}": $e');
     }
   }
 
@@ -85,7 +88,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       id: url,
       title: title,
       artist: artist ?? 'Japanese Radio',
-      artUri: artist != null ? Uri.parse(artUri!) : null,
+      artUri: (artUri != null && artUri.isNotEmpty)
+          ? Uri.tryParse(artUri)
+          : null,
     );
 
     await playMediaItem(mediaItem);

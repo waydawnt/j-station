@@ -36,11 +36,13 @@ class RadioTab extends ConsumerWidget {
             }
 
             final station = stations[index];
-            final language =
-                station.language![0].toUpperCase() +
-                station.language!.substring(1);
-            final isPlaying =
+            final lang = station.language ?? '';
+            final language = lang.isEmpty
+                ? 'Japanese'
+                : lang[0].toUpperCase() + lang.substring(1);
+            final isCurrent =
                 ref.watch(currentPlayingProvider).url == station.urlResolved;
+            final isPlaying = isCurrent && ref.watch(isPlayingProvider);
 
             return ListTile(
               tileColor: Colors.grey.shade300,
@@ -76,21 +78,37 @@ class RadioTab extends ConsumerWidget {
                 final handler =
                     ref.read(audioHandlerProvider) as MyAudioHandler;
 
-                ref
-                    .read(currentPlayingProvider.notifier)
-                    .setPlaying(
-                      title: station.name,
-                      url: station.urlResolved,
-                      subtitle: station.country,
-                      artworkUrl: station.favicon,
-                    );
+                final messenger = ScaffoldMessenger.of(context);
+                final notifier = ref.read(currentPlayingProvider.notifier);
 
-                await handler.playFromUrl(
-                  url: station.urlResolved,
-                  title: station.name,
-                  artist: 'Radio • ${station.country ?? 'Japan'}',
-                  artUri: station.favicon,
-                );
+                if (isCurrent) {
+                  isPlaying ? await handler.pause() : await handler.play();
+                  return;
+                }
+
+                try {
+                  await handler.playFromUrl(
+                    url: station.urlResolved,
+                    title: station.name,
+                    artist: 'Radio • ${station.country ?? 'Japan'}',
+                    artUri: station.favicon,
+                  );
+                  notifier.setPlaying(
+                    title: station.name,
+                    url: station.urlResolved,
+                    subtitle: station.country,
+                    artworkUrl: station.favicon,
+                  );
+                } catch (e) {
+                  notifier.clear();
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Could not play ${station.name}. Try another station.',
+                      ),
+                    ),
+                  );
+                }
               },
             );
           },

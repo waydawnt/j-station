@@ -9,13 +9,14 @@ class ApiService {
   static const _timeout = Duration(seconds: 15);
   static const _headers = {'User-Agent': 'J-Station/0.4.0'};
 
-  Future<List<RadioStation>> fetchStations() async {
+  /// Returns the raw JSON list for one search, trying each mirror in turn.
+  Future<List> _search(Map<String, String> params) async {
     Object? lastError;
     for (final host in _radioHosts) {
       try {
         final uri =
             Uri.https('$host.api.radio-browser.info', '/json/stations/search', {
-              'countrycode': 'JP',
+              ...params,
               'hidebroken': 'true',
               'order': 'votes',
               'reverse': 'true',
@@ -24,29 +25,49 @@ class ApiService {
         final response = await http
             .get(uri, headers: _headers)
             .timeout(_timeout);
-        if (response.statusCode != 200) {
-          lastError = Exception('HTTP ${response.statusCode}');
-          continue;
+        if (response.statusCode == 200) {
+          return json.decode(response.body) as List;
         }
-        final List jsonData = json.decode(response.body);
-        final seenUrls = <String>{};
-        return jsonData.map((j) => RadioStation.fromJson(j)).where((station) {
-          final lang = (station.language ?? '').toLowerCase();
-          final languageMatch =
-              lang.isEmpty ||
-              lang.contains('japan') ||
-              lang.contains('english');
-          if (station.urlResolved.isEmpty ||
-              !languageMatch ||
-              station.lastCheckOk == 0) {
-            return false;
-          }
-          return seenUrls.add(station.urlResolved);
-        }).toList();
+        lastError = Exception('HTTP ${response.statusCode}');
       } catch (e) {
         lastError = e;
       }
     }
     throw lastError ?? Exception('Failed to load radio stations');
+  }
+
+  Future<List<RadioStation>> fetchStations() async {
+    // Stations registered in Japan are required. The others are best-effort
+    // extras: Japanese-language / J-pop streams registered under other
+    // countries (e.g. run from overseas), which the country filter misses.
+    final results = await Future.wait([
+      _search({'countrycode': 'JP'}),
+      _search({'language': 'japanese'}).catchError((_) => <dynamic>[]),
+      _search({'tag': 'jpop'}).catchError((_) => <dynamic>[]),
+      _search({'tag': 'j-pop'}).catchError((_) => <dynamic>[]),
+    ]);
+
+    final stations = <RadioStation>[];
+    final seenUrls = <String>{};
+    for (final list in results) {
+      for (final j in list) {
+        final station = RadioStation.fromJson(j);
+        final lang = (station.language ?? '').toLowerCase();
+        final isJapan = (j['countrycode'] as String?) == 'JP';
+        final languageMatch =
+            lang.isEmpty ||
+            lang.contains('japan') ||
+            lang.contains('english') ||
+            !isJapan; // extras were already matched by language/tag
+        if (station.urlResolved.isEmpty ||
+            !languageMatch ||
+            station.lastCheckOk == 0) {
+          continue;
+        }
+        if (seenUrls.add(station.urlResolved)) stations.add(station);
+      }
+    }
+    stations.sort((a, b) => b.votes.compareTo(a.votes));
+    return stations;
   }
 }

@@ -5,7 +5,7 @@ class Podcast {
   final String feedUrl;
   final String? collectionViewUrl;
 
-  Podcast({
+  const Podcast({
     required this.trackName,
     required this.artistName,
     required this.artworkUrl600,
@@ -22,6 +22,14 @@ class Podcast {
       collectionViewUrl: json['collectionViewUrl'],
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'trackName': trackName,
+    'artistName': artistName,
+    'artworkUrl600': artworkUrl600,
+    'feedUrl': feedUrl,
+    'collectionViewUrl': collectionViewUrl,
+  };
 }
 
 class PodcastEpisode {
@@ -30,7 +38,7 @@ class PodcastEpisode {
   final String pubDate;
   final String audioUrl;
 
-  PodcastEpisode({
+  const PodcastEpisode({
     required this.title,
     required this.description,
     required this.pubDate,

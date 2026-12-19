@@ -8,13 +8,13 @@ J‑Station is a feature‑rich Flutter MVP for discovering and playing Japanese
 
 ## ✨ Features
 
-- 🔴 **Live Japanese Radio Stations** – Browse and stream 50+ stations via Radio Browser API  
-- 🎙 **Japanese Podcasts** – Discover popular podcasts from iTunes Search API  
-- 📻 **RSS Episode Parsing** – View and play the latest episodes from podcast feeds using `webfeed_plus`  
-- 🔊 **Background Audio Playback** – Robust playback with lock‑screen and notification controls  
-- 📱 **Mini & Full Players** – Quick control mini player + detailed full player screen  
-- 🎨 **Clean UI** – Minimal, intuitive interface with tab navigation  
-- 💰 **Ad Integration Ready** – AdMob banner placeholders for future monetization  
+- 🔴 **Live Japanese Radio** – Browse and stream hundreds of stations (Radio Browser API) with search and genre filters, cached for offline start-up
+- 🎙 **Podcasts** – Category browsing and search (iTunes Search API), full episode lists with dates and descriptions
+- ❤️ **Library** – Favorite stations, subscribe to podcasts, recently played
+- 🔊 **Background playback** – Lock-screen and notification controls, automatic reconnect for dropped streams
+- ⏱ **Sleep timer**, playback speed and ±10s skip for podcasts
+- 🌗 **Material 3 UI** with light and dark themes
+- 💰 **Minimal ads** – adaptive banner, capped interstitials, native cards, and an optional rewarded "ad-free for 1 hour" (with UMP consent)
 
 ---
 
